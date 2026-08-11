@@ -14,6 +14,10 @@ class HelpdeskService extends cds.ApplicationService {
       // TODO: reject the request with req.error(400, message, target) if
       // req.data.category_ID is missing, and again if req.data.subject
       // is missing.
+      if (!req.data.category_ID)
+        req.error(400, 'A category is required to create a ticket.', 'category_ID');
+      if (!req.data.subject)
+        req.error(400, 'A subject is required to create a ticket.', 'subject');
     });
 
     // ---- Structured error: block updates that try to "re-close" a closed ticket ----
@@ -24,6 +28,11 @@ class HelpdeskService extends cds.ApplicationService {
       //   2. if it's already 'CLOSED', reject the request using a
       //      structured error object: req.error({ code, message, target })
       //      instead of the plain req.error(400, message, target) form.
+      if (req.data.status === 'CLOSED') {
+        const ticket = await SELECT.one.from(Tickets, req.data.ID).columns('status');
+        if (ticket?.status === 'CLOSED')
+          req.error({ code: 'ALREADY_CLOSED', message: 'Ticket is already closed.', target: 'status' });
+      }
     });
 
     // ---- Custom action: closeTicket ----
@@ -41,6 +50,24 @@ class HelpdeskService extends cds.ApplicationService {
       // TODO 5: INSERT.into(Comments) a new comment on this ticket recording
       //         the resolution text (e.g. `Ticket closed: ${resolution}`).
       // TODO 6: return the updated ticket — SELECT.one.from(Tickets, ID).
+      if (!resolution)
+        return req.error(400, 'A resolution note is required to close a ticket.', 'resolution');
+
+      const ticket = await SELECT.one.from(Tickets, ID).columns('status');
+      if (!ticket)
+        return req.error(404, `Ticket ${ID} not found.`);
+
+      if (ticket.status === 'CLOSED')
+        return req.error({ code: 'ALREADY_CLOSED', message: 'Ticket is already closed.', target: 'status' });
+
+      await UPDATE(Tickets, ID).with({ status: 'CLOSED' });
+
+      await INSERT.into(Comments).entries({
+        ticket_ID: ID,
+        text: `Ticket closed: ${resolution}`,
+      });
+
+      return SELECT.one.from(Tickets, ID);
     });
 
     // ---- Custom action: reassignTicket ----
@@ -54,6 +81,16 @@ class HelpdeskService extends cds.ApplicationService {
       //         with 404 if it doesn't exist.
       // TODO 3: UPDATE(Tickets, ID) to set assignee_ID to the new agentID.
       // TODO 4: return the updated ticket — SELECT.one.from(Tickets, ID).
+      if (!agentID)
+        return req.error(400, 'An agentID is required to reassign a ticket.', 'agentID');
+
+      const agent = await SELECT.one.from(Agents, agentID);
+      if (!agent)
+        return req.error(404, `Agent ${agentID} not found.`);
+
+      await UPDATE(Tickets, ID).with({ assignee_ID: agentID });
+
+      return SELECT.one.from(Tickets, ID);
     });
 
     // ---- Custom function: getTicketCount ----
@@ -62,6 +99,11 @@ class HelpdeskService extends cds.ApplicationService {
       // TODO: read req.data.status (it may be undefined). SELECT tickets from
       // Tickets, filtering by status only if one was passed, and return the
       // *count* of matching rows (not the rows themselves).
+      const { status } = req.data;
+      const query = SELECT.from(Tickets).columns('count(*) as count');
+      if (status) query.where({ status });
+      const result = await query;
+      return result[0].count;
     });
 
     // ---- after CREATE: log new tickets (stand-in for a real notification) ----

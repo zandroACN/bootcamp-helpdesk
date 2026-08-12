@@ -6,7 +6,7 @@
 @service = {{host}}/odata/v4/helpdesk
 
 ### Fixture IDs (from db/data seed CSVs)
-@ticketOpen      = cc2d2985-d85a-4a3c-8cc6-13e290c092db
+@ticketOpen      = 830ad0b9-f8cd-4b48-bd9f-25c703d41bd9
 @ticketInProgress = fc5f820d-e790-4692-9ff5-fdadb5530825
 @ticketResolved  = ded10284-90bc-47e9-a84c-b7f261ec217f
 @ticketClosed    = 2ae52ae2-0360-47a7-9a9c-76d75c0cc839

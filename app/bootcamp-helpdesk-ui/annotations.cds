@@ -13,14 +13,18 @@ annotate HelpdeskService.Tickets with @(
             Value : subject,
         },
         {
-            $Type : 'UI.DataField',
-            Label : 'Status',
-            Value : status,
+            $Type                     : 'UI.DataField',
+            Label                     : 'Status',
+            Value                     : status,
+            Criticality               : statusCriticality,
+            CriticalityRepresentation : #WithIcon,
         },
         {
-            $Type : 'UI.DataField',
-            Label : 'Priority',
-            Value : priority,
+            $Type                     : 'UI.DataField',
+            Label                     : 'Priority',
+            Value                     : priority,
+            Criticality               : priorityCriticality,
+            CriticalityRepresentation : #WithoutIcon,
         },
         {
             $Type : 'UI.DataField',
@@ -79,24 +83,60 @@ annotate HelpdeskService.Tickets with @(
                 Value : description,
             },
             {
-                $Type : 'UI.DataField',
-                Value : status,
+                $Type                     : 'UI.DataField',
+                Value                     : status,
+                Criticality               : statusCriticality,
+                CriticalityRepresentation : #WithIcon,
+            },
+            {
+                $Type                     : 'UI.DataField',
+                Value                     : priority,
+                Criticality               : priorityCriticality,
+                CriticalityRepresentation : #WithoutIcon,
             },
             {
                 $Type : 'UI.DataField',
-                Value : priority,
+                Label : 'Assignee',
+                Value : assignee_ID,
+            },
+            {
+                $Type : 'UI.DataField',
+                Label : 'Category',
+                Value : category_ID,
             },
         ],
     },
+
+    UI.Identification : [
+        {
+            $Type  : 'UI.DataFieldForAction',
+            Action : 'HelpdeskService.closeTicket',
+            Label  : 'Close Ticket',
+        },
+    ],
+
 );
 
 annotate HelpdeskService.Tickets with {
     ticketNumber @Common.Label : 'Ticket Number';
     subject      @Common.Label : 'Subject';
-    status       @Common.Label : 'Status';
-    priority     @Common.Label : 'Priority';
-    category     @Common.Label : 'Category';
-    assignee     @Common.Label : 'Assigned Agent';
+    description  @Common.Label : 'Description';
+    status       @Common.Label : 'Status'         @Common.ValueListWithFixedValues: true;
+    priority     @Common.Label : 'Priority'       @Common.ValueListWithFixedValues: true;
+    category @(
+        Common.Label : 'Category',
+        Common.Text  : {
+            $value              : category.name,
+            @UI.TextArrangement : #TextOnly,
+        }
+    );
+    assignee @(
+        Common.Label : 'Assigned Agent',
+        Common.Text  : {
+            $value              : assignee.name,
+            @UI.TextArrangement : #TextOnly,
+        }
+    );
 
     category @Common.ValueList : {
         $Type          : 'Common.ValueListType',
@@ -133,6 +173,22 @@ annotate HelpdeskService.Tickets with {
             },
         ],
     };
+};
+
+annotate HelpdeskService.Tickets with actions {
+    closeTicket @(
+        Common.IsActionCritical,
+        Common.SideEffects : {
+            $Type            : 'Common.SideEffectsType',
+            TargetProperties : [
+                'status',
+                'statusCriticality',
+            ],
+            TargetEntities   : [
+                comments,
+            ],
+        },
+    )
 };
 
 annotate HelpdeskService.Comments with @(

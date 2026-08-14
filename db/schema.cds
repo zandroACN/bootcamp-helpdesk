@@ -37,7 +37,21 @@ entity Tickets : cuid, managed {
   priority     : Priority default 'MEDIUM';
   category     : Association to Categories;
   assignee     : Association to Agents;
-  comments     : Composition of many Comments on comments.ticket = $self;
+  comments            : Composition of many Comments on comments.ticket = $self;
+  statusCriticality   : Integer = case status
+      when 'CLOSED'      then 1
+      when 'OPEN'        then 0
+      when 'IN_PROGRESS' then 5
+      when 'RESOLVED'    then 3
+      else 0
+  end;
+  priorityCriticality : Integer = case priority
+      when 'LOW'    then 3
+      when 'MEDIUM' then 2
+      when 'HIGH'   then 1
+      when 'URGENT' then 1
+      else 0
+  end;
 }
 
 entity Comments : cuid, managed {
